@@ -690,6 +690,10 @@ void InitServerHooks() {
 
     MH_EnableHook((void*)(Globals::BaseAddress + 0x28A76C0));
 
+    MH_CreateHook((void*)(Globals::BaseAddress + 0x1D09D50), ConfigCacheInitGetStringHook, &OrigConfigCacheIniGetString);
+
+    MH_EnableHook((void*)(Globals::BaseAddress + 0x1D09D50));
+
     MH_CreateHook((void*)(Globals::BaseAddress + 0x1390300), EncounterableSetupHook, &OrigEncounterableSetup); // TODO: Rename to combat text
 
     MH_EnableHook((void*)(Globals::BaseAddress + 0x1390300));
@@ -836,6 +840,18 @@ void InitServerHooks() {
     VirtualProtect((void*)(Globals::BaseAddress + 0x79A815), 0x1, oldProtect, &oldProtect);
 }
 
+void DisableConsoleQuickEdit() {
+    HANDLE ConsoleInput = GetStdHandle(STD_INPUT_HANDLE);
+
+    DWORD ConsoleMode;
+    GetConsoleMode(ConsoleInput, &ConsoleMode);
+
+    ConsoleMode &= ~ENABLE_QUICK_EDIT_MODE;
+    ConsoleMode |= ENABLE_EXTENDED_FLAGS;
+
+    SetConsoleMode(ConsoleInput, ConsoleMode);
+}
+
 void Init() {
 
     Globals::AmServer = std::string(GetCommandLineA()).contains("-server");
@@ -862,6 +878,10 @@ void Init() {
             Globals::ExpectedPlayerString = Args[6];
             Globals::MyIpAndPort = Args[7];
 
+            if (NumArgs > 9) {
+                Globals::MetagameAddress = Args[8];
+            }
+
             if (Globals::Port >= 8776) {
                 EnableWatchdog = false;
                 Globals::EnableLogging = true;
@@ -875,6 +895,7 @@ void Init() {
 
         if (Globals::EnableLogging) {
             AllocConsole();
+            DisableConsoleQuickEdit();
             FILE* Dummy;
             freopen_s(&Dummy, "CONOUT$", "w", stdout);
             freopen_s(&Dummy, "CONIN$", "r", stdin);
@@ -893,6 +914,7 @@ void Init() {
 
         if (Globals::EnableLogging) {
             AllocConsole();
+            DisableConsoleQuickEdit();
             FILE* Dummy;
             freopen_s(&Dummy, "CONOUT$", "w", stdout);
             freopen_s(&Dummy, "CONIN$", "r", stdin);

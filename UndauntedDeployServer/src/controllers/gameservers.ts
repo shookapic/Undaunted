@@ -46,6 +46,7 @@ const GAMESERVER_BINARY_PATH = process.env.GAMESERVER_BINARY_PATH!;
 const STANDARD_GAMESERVER_ARGS = ["-EpicPortal", "-server", "-nullrhi"];
 const METAGAME_API_KEY = process.env.METAGAME_API_KEY!;
 const MY_IP = process.env.MY_IP!;
+const METAGAME_ADDRESS = process.env.METAGAME_ADDRESS!;
 const SECONDS_TO_WAIT_BETWEEN_GAMESERVER_STARTUP = Number(process.env.SECONDS_TO_WAIT_BETWEEN_GAMESERVER_STARTUP!);
 
 function TransformExpectedPlayerArgs(ExpectedPlayers: ExpectedPlayer[]){
@@ -115,6 +116,7 @@ async function StartServer(Map: string, Behemoth: string | undefined, Matchmaker
         MatchmakerHuntId != undefined ? MatchmakerHuntId : "NO_MM_HUNTID",
         ExpectedPlayers != undefined ? TransformExpectedPlayerArgs(ExpectedPlayers) : "NO_EXPECTED_PLAYERS",
         MY_IP + ":" + Port.toString(),
+        METAGAME_ADDRESS,
         ...STANDARD_GAMESERVER_ARGS
     ]);
 

@@ -1,0 +1,5 @@
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@esbuild/openharmony-arm64@0.28.2'
