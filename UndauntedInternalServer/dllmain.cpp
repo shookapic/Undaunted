@@ -1383,6 +1383,15 @@ void ProcessEventHook(UObject* Object, UFunction* Function, void* Parms) {
     }
 
 }
+
+// TODO: Temporary workaround for CreatePhoenixAccountEndpoint and GET 127.0.0.1//
+bool IsMalformedLocalEndpoint(const std::wstring& Value) {
+    const size_t SchemeEnd = Value.find(L"://");
+    const size_t PathStart = SchemeEnd == std::wstring::npos ? 0 : Value.find(L'/', SchemeEnd + 3);
+    if (PathStart != std::wstring::npos && Value.compare(PathStart, 2, L"//") == 0)
+        return true;
+    return Value.find(L"/account127.0.0.1") != std::wstring::npos ||
+        Value.find(L"/accountlocalhost") != std::wstring::npos;
 }
 
 void* OrigConfigCacheIniGetString = nullptr;
@@ -1440,16 +1449,14 @@ bool ConfigCacheInitGetStringHook(void* a1, const wchar_t* Section, const wchar_
             return true;
         }
 
-        if (WideContainsInsensitive(Key, L"Domain")) {
+        if (WideContainsInsensitive(Key, L"Domain") || WideContainsInsensitive(Key, L"RedirectUrl")) {
             if (IsXmppSection) {
                 constexpr const wchar_t* XmppIdentityDomain = L"prod.ol.epicgames.com";
                 *Value = FString(XmppIdentityDomain);
                 return true;
             }
-            if (IsStompSection) {
-                *Value = FString(Globals::MetagameAddress.c_str());
-                return true;
-            }
+            *Value = FString(Globals::MetagameAddress.c_str());
+            return true;
         }
     }
     
