@@ -152,8 +152,14 @@ bool WideContainsInsensitive(const wchar_t* Value, const wchar_t* Needle) {
 }
 
 bool MayBeMappedEndpointKey(const wchar_t* Key) {
+    // GrantProgressionWithObjectives is the one entry in EndpointMap whose
+    // config key doesn't contain "Endpoint" — without this it silently falls
+    // through unredirected to the real (unreachable) production Phoenix URL,
+    // which is why mastery/objective progress grants always fail natively
+    // with a generic error while every other progression endpoint works.
     return WideContains(Key, L"Endpoint") ||
-        (Key != nullptr && wcscmp(Key, L"StoreReconcileUrl") == 0);
+        (Key != nullptr && wcscmp(Key, L"StoreReconcileUrl") == 0) ||
+        (Key != nullptr && wcscmp(Key, L"GrantProgressionWithObjectives") == 0);
 }
 
 std::wstring FindClientMetagameAddress(wchar_t** Args, int NumArgs) {
@@ -1269,8 +1275,10 @@ void ProcessEventHook(UObject* Object, UFunction* Function, void* Parms) {
     const bool IsNetServerFunction = (Function->FunctionFlags & NetServerFunctionFlag) != 0;
     if (!IsNetServerFunction) {
         constexpr uint32_t NetClientFunctionFlag = static_cast<uint32_t>(EFunctionFlags::NetClient);
+        const bool IsNetClientFunction = (Function->FunctionFlags & NetClientFunctionFlag) != 0;
+
         if (Globals::AmServer &&
-            (Function->FunctionFlags & NetClientFunctionFlag) != 0 &&
+            IsNetClientFunction &&
             Object->IsA(Aplayer_state_bp_C::StaticClass())) {
             if (!AttemptedInterruptClientFunctionResolution) {
                 AttemptedInterruptClientFunctionResolution = true;
@@ -1283,6 +1291,7 @@ void ProcessEventHook(UObject* Object, UFunction* Function, void* Parms) {
                     ActiveInterruptDamageContext->InterruptObserved = true;
             }
         }
+
         ServerPerformance::RecordProcessEvent(false, true);
         CallOriginal();
         return;
